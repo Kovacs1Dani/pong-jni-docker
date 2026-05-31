@@ -1,0 +1,17 @@
+# Compiled Java class files
+*.class
+*.jar
+
+# Compiled C shared libraries and object files
+*.so
+*.o
+*.dylib
+*.dll
+
+# Docker ignores
+.dockerignore
+
+# IDE/OS specific
+.idea/
+.vscode/
+.DS_Store
