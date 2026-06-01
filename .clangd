@@ -1,0 +1,4 @@
+CompileFlags:
+  Add: 
+    - "-I/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/include"
+    - "-I/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/include/darwin"

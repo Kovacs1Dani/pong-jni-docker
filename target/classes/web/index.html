@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>JNI Pong Container</title>
+    <style>
+        body {
+            background-color: #222;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: sans-serif;
+            margin-top: 50px;
+        }
+        canvas {
+            background-color: black;
+            border: 2px solid #555;
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.5);
+        }
+        .controls {
+            margin-top: 15px;
+            text-align: center;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>JNI + Java WebSocket Pong</h1>
+    <canvas id="pongCanvas" width="800" height="600"></canvas>
+    
+    <div class="controls">
+        <p><b>Player 1 (Left):</b> W and S keys &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; <b>Player 2 (Right):</b> Up and Down Arrows</p>
+        <p id="status" style="color: yellow;">Connecting to server...</p>
+    </div>
+    <script>
+        const canvas = document.getElementById("pongCanvas");
+        const ctx = canvas.getContext("2d");
+        const statusText = document.getElementById("status");
+
+        const ws = new WebSocket("ws://localhost:8080");
+
+        ws.onopen = () => {
+            statusText.innerText = "Connected! Game Live VS AI.";
+            statusText.style.color = "lime";
+        };
+
+        ws.onclose = () => {
+            statusText.innerText = "Disconnected from server.";
+            statusText.style.color = "red";
+        };
+
+        let state = { bx: 400, by: 300, p1y: 250, p2y: 250, s1: 0, s2: 0 };
+
+        ws.onmessage = (event) => {
+            const data = event.data.split(",");
+            state.bx = parseFloat(data[0]);
+            state.by = parseFloat(data[1]);
+            state.p1y = parseFloat(data[2]);
+            state.p2y = parseFloat(data[3]);
+            state.s1 = parseInt(data[4]);
+            state.s2 = parseInt(data[5]);
+            draw();
+        };
+
+        // --- NEW CONTINUOUS CONTROL LOGIC ---
+        const keys = {};
+        
+        // Mark key as true when pressed, false when released
+        document.addEventListener("keydown", (e) => keys[e.key.toLowerCase()] = true);
+        document.addEventListener("keyup", (e) => keys[e.key.toLowerCase()] = false);
+
+        // Run a loop every 16ms to continuously send commands if the key is currently down
+        setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+                if (keys["w"]) ws.send("P1_UP");
+                if (keys["s"]) ws.send("P1_DOWN");
+            }
+        }, 16);
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "white";
+            ctx.fillRect(10, state.p1y, 10, 50);
+            ctx.fillRect(780, state.p2y, 10, 50);
+            ctx.fillRect(state.bx, state.by, 10, 10);
+
+            ctx.setLineDash([10, 15]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.strokeStyle = "grey";
+            ctx.stroke();
+
+            ctx.font = "40px Courier New";
+            ctx.fillText(state.s1, canvas.width / 4, 50);
+            ctx.fillText(state.s2, 3 * canvas.width / 4, 50);
+        }
+    </script>
+</body>
+</html>
